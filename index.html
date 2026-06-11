@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Image Converter</title>
+    <style>
+      :root {
+        --bg: #f5f7fa;
+        --surface: #ffffff;
+        --primary: #4f46e5;
+        --primary-hover: #4338ca;
+        --text: #1f2937;
+        --border: #e5e7eb;
+        --danger: #ef4444;
+      }
+
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+
+      body {
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+        background-color: var(--bg);
+        color: var(--text);
+        padding: 2rem;
+        line-height: 1.5;
+      }
+
+      .container {
+        max-width: 768px;
+        margin: 0 auto;
+      }
+
+      header {
+        text-align: center;
+        margin-bottom: 2.5rem;
+      }
+      header h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+      header p { color: #6b7280; }
+
+      .card {
+        background: var(--surface);
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        padding: 1.75rem;
+      }
+
+      .upload-area {
+        border: 2px dashed var(--border);
+        border-radius: 8px;
+        padding: 2rem;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color 0.2s, background 0.2s;
+      }
+      .upload-area:hover {
+        border-color: var(--primary);
+        background-color: #f9fafc;
+      }
+      .upload-area input[type="file"] { display: none; }
+      .upload-icon {
+        width: 48px;
+        height: 48px;
+        fill: var(--primary);
+        margin-bottom: 0.75rem;
+      }
+      .upload-label {
+        display: block;
+        font-weight: 500;
+        color: var(--text);
+      }
+      .upload-hint {
+        color: #9ca3af;
+        font-size: 0.875rem;
+      }
+
+      .controls {
+        margin-top: 1.5rem;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+      }
+      @media (max-width: 500px) {
+        .controls { grid-template-columns: 1fr; }
+      }
+
+      .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+        color: var(--text);
+      }
+      .form-group select {
+        width: 100%;
+        padding: 0.625rem 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: white;
+        font-size: 0.95rem;
+      }
+      .form-group select:focus {
+        outline: 2px solid var(--primary);
+        border-color: transparent;
+      }
+
+      .actions {
+        margin-top: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+      button.btn {
+        padding: 0.75rem 1rem;
+        border: none;
+        border-radius: 6px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.2s, transform 0.1s;
+      }
+      button.btn:active { transform: scale(0.98); }
+      button.btn-primary {
+        background: var(--primary);
+        color: white;
+      }
+      button.btn-primary:hover { background: var(--primary-hover); }
+      button.btn-secondary {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+      button.btn-secondary:hover { border-color: var(--primary); }
+
+      .preview-section {
+        margin-top: 1.5rem;
+        display: none; /* скрыто, пока нет файла */
+      }
+      .preview-wrapper {
+        position: relative;
+        overflow: hidden;
+        border-radius: 8px;
+        background: #eee;
+      }
+      img.preview-image {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .download-btn {
+        margin-top: 0.75rem;
+        width: 100%;
+      }
+
+      .status {
+        margin-top: 1rem;
+        font-size: 0.875rem;
+        color: #6b7280;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>Конвертер изображений</h1>
+        <p>PNG ↔ JPG ↔ ICO и другие форматы</p>
+      </header>
+
+      <div class="card">
+        <div class="upload-area" id="uploadArea">
+          <svg class="upload-icon" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4H7l5 5 5-5h4zm-7 4l-3-3m3 3l3-3"/>
+            <rect x="3" y="3" width="18" height="12" rx="2"/>
+          </svg>
+          <span class="upload-label">Нажмите, чтобы загрузить изображение</span>
+          <input type="file" id="fileInput" accept="image/*" />
+          <p class="upload-hint">Поддерживаются: PNG, JPG, JPEG, GIF, BMP, WebP</p>
+        </div>
+
+        <div class="controls">
+          <div class="form-group">
+            <label for="formatSelect">Целевой формат</label>
+            <select id="formatSelect">
+              <option value="image/png">PNG</option>
+              <option value="image/jpeg">JPG</option>
+              <option value="image/x-icon">ICO (простой)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="qualitySelect">Качество (для JPG)</label>
+            <select id="qualitySelect">
+              <option value="0.9">Высокое (0.9)</option>
+              <option value="0.75" selected>Стандарт (0.75)</option>
+              <option value="0.6">Низкое (0.6)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" id="convertBtn">Конвертировать</button>
+          <button class="btn btn-secondary" id="resetBtn">Сбросить</button>
+        </div>
+
+        <div class="preview-section" id="previewSection">
+          <div class="preview-wrapper">
+            <img id="previewImage" class="preview-image" src="" alt="Preview" />
+          </div>
+          <a id="downloadLink" class="btn btn-primary download-btn" download="converted.png">Скачать результат</a>
+        </div>
+
+        <div class="status" id="status"></div>
+      </div>
+    </div>
+
+    <script>
+      const fileInput = document.getElementById('fileInput');
+      const uploadArea = document.getElementById('uploadArea');
+      const previewSection = document.getElementById('previewSection');
+      const previewImage = document.getElementById('previewImage');
+      const downloadLink = document.getElementById('downloadLink');
+      const convertBtn = document.getElementById('convertBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const formatSelect = document.getElementById('formatSelect');
+      const qualitySelect = document.getElementById('qualitySelect');
+      const status = document.getElementById('status');
+
+      let currentFile = null;
+
+      // Обработка загрузки файла
+      function handleFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          status.textContent = 'Ошибка: выберите изображение.';
+          return;
+        }
+        currentFile = file;
+        status.textContent = '';
+        previewSection.style.display = 'block';
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          previewImage.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+      uploadArea.addEventListener('click', () => fileInput.click());
+
+      // Конвертация
+      convertBtn.addEventListener('click', async () => {
+        if (!currentFile) {
+          status.textContent = 'Сначала загрузите изображение.';
+          return;
+        }
+
+        status.textContent = 'Конвертация...';
+        try {
+          const img = new Image();
+          const blob = await new Response(currentFile).blob();
+          img.src = URL.createObjectURL(blob);
+          await img.decode();
+
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+
+          const format = formatSelect.value;
+          let mimeType = format;
+          let extension = 'png';
+
+          if (format === 'image/jpeg') {
+            mimeType = 'image/jpeg';
+            extension = 'jpg';
+          } else if (format === 'image/x-icon') {
+            // Простой ICO: конвертируем в PNG 32x32 и меняем расширение
+            const size = 32;
+            canvas.width = size;
+            canvas.height = size;
+            ctx.drawImage(img, 0, 0, size, size);
+            mimeType = 'image/png'; // Браузер не умеет генерировать настоящий ICO
+            extension = 'ico';
+          }
+
+          const quality = parseFloat(qualitySelect.value);
+          const dataURL = canvas.toDataURL(mimeType, quality);
+
+          // Скачивание
+          const link = document.createElement('a');
+          link.href = dataURL;
+          link.download = `converted.${extension}`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          status.textContent = `Готово! Скачан файл в формате ${extension.toUpperCase()}.`;
+        } catch (err) {
+          console.error(err);
+          status.textContent = 'Произошла ошибка при конвертации.';
+        }
+      });
+
+      resetBtn.addEventListener('click', () => {
+        fileInput.value = '';
+        currentFile = null;
+        previewSection.style.display = 'none';
+        previewImage.src = '';
+        downloadLink.download = 'converted.png';
+        status.textContent = '';
+      });
+    </script>
+  </body>
+</html>
